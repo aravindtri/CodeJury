@@ -1,0 +1,198 @@
+[
+  {
+    "id": "node-fs-readfile",
+    "pr_url": "https://github.com/nodejs/node/pull/52574",
+    "description": "Small PR about fs.readFile with potential security concern",
+    "ground_truth": [
+      {
+        "file": "lib/internal/fs/promises.js",
+        "line": 42,
+        "severity": "medium",
+        "agent": "security",
+        "issue": "Input path not sanitized before file read"
+      },
+      {
+        "file": "lib/internal/fs/promises.js",
+        "line": 15,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Function name could be more descriptive"
+      }
+    ],
+    "min_findings_per_agent": { "security": 1, "style": 1 }
+  },
+  {
+    "id": "express-query-parse",
+    "pr_url": "https://github.com/expressjs/express/pull/5505",
+    "description": "Query string parsing - potential injection vector",
+    "ground_truth": [
+      {
+        "file": "lib/middleware/query.js",
+        "line": 35,
+        "severity": "high",
+        "agent": "security",
+        "issue": "Query parameters used without sanitization"
+      },
+      {
+        "file": "lib/middleware/query.js",
+        "line": 42,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "Deep merge in request path may cause slowdown"
+      },
+      {
+        "file": "test/query.js",
+        "line": null,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Test function naming inconsistent"
+      }
+    ],
+    "min_findings_per_agent": { "security": 1, "performance": 1, "style": 1 }
+  },
+  {
+    "id": "react-useeffect-cleanup",
+    "pr_url": "https://github.com/facebook/react/pull/27277",
+    "description": "useEffect cleanup missing subscriptions",
+    "ground_truth": [
+      {
+        "file": "packages/react-reconciler/src/ReactFiberHooks.js",
+        "line": 1230,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "Missing cleanup for event listener subscription"
+      },
+      {
+        "file": "packages/react-reconciler/src/ReactFiberHooks.js",
+        "line": 1245,
+        "severity": "medium",
+        "agent": "security",
+        "issue": "Event listener registered without type validation"
+      },
+      {
+        "file": "packages/react-reconciler/src/ReactFiberHooks.js",
+        "line": 1210,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Missing JSDoc for new hook behavior"
+      }
+    ],
+    "min_findings_per_agent": { "security": 1, "performance": 1, "style": 1 }
+  },
+  {
+    "id": "axios-ssrf-fix",
+    "pr_url": "https://github.com/axios/axios/pull/5924",
+    "description": "SSRF vulnerability patch",
+    "ground_truth": [
+      {
+        "file": "lib/adapters/http.js",
+        "line": 89,
+        "severity": "critical",
+        "agent": "security",
+        "issue": "URL redirect not validated, SSRF possible"
+      },
+      {
+        "file": "lib/adapters/http.js",
+        "line": 95,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "Synchronous URL resolution blocks event loop"
+      },
+      {
+        "file": "lib/core/Axios.js",
+        "line": 150,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Magic number used for max redirects"
+      }
+    ],
+    "min_findings_per_agent": { "security": 1, "performance": 1, "style": 1 }
+  },
+  {
+    "id": "typescript-narrowing",
+    "pr_url": "https://github.com/microsoft/TypeScript/pull/57465",
+    "description": "Type narrowing improvement",
+    "ground_truth": [
+      {
+        "file": "src/compiler/checker.ts",
+        "line": 23400,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "Redundant type check in hot path"
+      },
+      {
+        "file": "src/compiler/checker.ts",
+        "line": 23420,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Comment could explain narrowing logic"
+      }
+    ],
+    "min_findings_per_agent": { "performance": 1, "style": 1 }
+  },
+  {
+    "id": "lodash-prototype-pollution",
+    "pr_url": "https://github.com/lodash/lodash/pull/5700",
+    "description": "Prototype pollution fix in setWith",
+    "ground_truth": [
+      {
+        "file": "setWith.js",
+        "line": 22,
+        "severity": "critical",
+        "agent": "security",
+        "issue": "Object constructor used without hasOwnProperty check"
+      },
+      {
+        "file": "setWith.js",
+        "line": 28,
+        "severity": "high",
+        "agent": "security",
+        "issue": "Nested property assignment without sanitization"
+      },
+      {
+        "file": "setWith.js",
+        "line": 15,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "String splitting in loop body"
+      },
+      {
+        "file": "setWith.js",
+        "line": 35,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Variable name 'o' not descriptive"
+      }
+    ],
+    "min_findings_per_agent": { "security": 2, "performance": 1, "style": 1 }
+  },
+  {
+    "id": "nextjs-image-ssr",
+    "pr_url": "https://github.com/vercel/next.js/pull/62124",
+    "description": "Image optimization SSR improvement",
+    "ground_truth": [
+      {
+        "file": "packages/next/src/server/image-optimizer.ts",
+        "line": 145,
+        "severity": "medium",
+        "agent": "security",
+        "issue": "Image URL origin not validated before fetch"
+      },
+      {
+        "file": "packages/next/src/server/image-optimizer.ts",
+        "line": 160,
+        "severity": "medium",
+        "agent": "performance",
+        "issue": "Missing caching for image dimensions lookup"
+      },
+      {
+        "file": "packages/next/src/shared/lib/image-config.ts",
+        "line": 45,
+        "severity": "low",
+        "agent": "style",
+        "issue": "Default config values should be constants"
+      }
+    ],
+    "min_findings_per_agent": { "security": 1, "performance": 1, "style": 1 }
+  }
+]

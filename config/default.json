@@ -1,0 +1,26 @@
+{
+  "service": {
+    "name": "CodeJury",
+    "port": 3000,
+    "host": "0.0.0.0"
+  },
+  "github": {
+    "baseUrl": "https://api.github.com",
+    "token": "",
+    "contextWindowLines": 50
+  },
+  "agents": {
+    "timeoutMs": 20000,
+    "maxRetries": 1,
+    "copilotCliPath": "gh",
+    "copilotCliArgs": ["copilot", "suggest"]
+  },
+  "rateLimit": {
+    "windowMs": 60000,
+    "maxRequests": 10
+  },
+  "logging": {
+    "level": "info",
+    "format": "json"
+  }
+}

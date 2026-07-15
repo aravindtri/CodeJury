@@ -1,0 +1,42 @@
+{
+  "name": "codejury",
+  "version": "1.0.0",
+  "description": "Multi-Agent Code Review Pipeline — parallel AI reviewer agents with synthesis and MCP integration",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "test": "jest --verbose",
+    "eval": "ts-node eval/run.ts",
+    "lint": "eslint src/ tests/ eval/"
+  },
+  "keywords": ["code-review", "ai", "multi-agent", "mcp"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0",
+    "helmet": "^8.0.0",
+    "cors": "^2.8.5",
+    "uuid": "^10.0.0",
+    "winston": "^3.14.0",
+    "js-yaml": "^4.1.0",
+    "zod": "^3.23.8",
+    "octokit": "^4.0.2",
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/cors": "^2.8.17",
+    "@types/uuid": "^10.0.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0",
+    "ts-node": "^10.9.2",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.0",
+    "@types/jest": "^29.5.0",
+    "eslint": "^9.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0"
+  }
+}
