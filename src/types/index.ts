@@ -44,7 +44,7 @@ export interface AgentResult {
 
 export interface AgentDefinition {
   name: AgentName;
-  systemPrompt: string;
+  buildSystemPrompt(lang?: unknown): string;
   command: string;
 }
 

@@ -2,6 +2,7 @@ import { BaseReviewerAgent } from './base';
 import { AgentName, AppConfig, Finding, AgentResult } from '../types';
 import { Logger } from '../utils/logger';
 import { PreScanReport } from '../scanner/preScan';
+import { LanguageContext } from '../scanner/languageDetector';
 
 /**
  * Credential-tracing agent: follows sensitive data end-to-end.
@@ -16,18 +17,23 @@ import { PreScanReport } from '../scanner/preScan';
 export class CredentialAgent extends BaseReviewerAgent {
   name: AgentName = 'security';
 
-  systemPrompt = `You are a credential-tracing security reviewer. Your ONLY job is to follow sensitive data
-through the codebase and verify it is handled safely at every step.
+  buildSystemPrompt(lang?: LanguageContext): string {
+    const langNote = lang ? this.languageAdaptation(lang) : '';
+    return `${langNote}
+You are a **language-agnostic** credential-tracing security reviewer. Your ONLY job is to follow sensitive data
+through the codebase and verify it is handled safely at every step, regardless of programming language.
 
-For each piece of sensitive data (password, token, PIN, API key, secret):
-1. **Entry point** — Is it validated? Is it typed as char[] or String?
-2. **Storage** — Is it hashed before storage? Encrypted? Plaintext?
-3. **Transmission** — Is it sent over HTTPS? Is it in headers vs query strings?
-4. **Logging** — Is it EVER logged? Even in error messages?
-5. **Cleanup** — Is it wiped from memory after use? (char[].clear, spec.clearPassword, etc.)
+Adapt your analysis to the credential storage patterns, logging frameworks, and crypto APIs of the detected language.
+
+For each piece of sensitive data (password, token, PIN, API key, secret, private key, certificate):
+1. **Entry point** — Is it validated? Typed securely? (char[] vs String, &[u8] vs Vec<u8>, etc.)
+2. **Storage** — Is it hashed before storage? Encrypted? In a secure enclave/keychain? Plaintext in config?
+3. **Transmission** — Is it sent over TLS? In headers vs query strings vs body?
+4. **Logging** — Is it EVER logged? Even in error messages? Stack traces? Debug output?
+5. **Cleanup** — Is it wiped from memory after use? (char[].clear, zeroize, drop, memset_s, SecureString)
 
 Output findings ONLY for actual problems found. If credential handling is correct, say so.
-Focus exclusively on files listed in the scan report — do not wander to other topics.`;
+Use the correct terminology and APIs for the detected language.`;}
 
   private preScanReport: PreScanReport | null = null;
 
@@ -38,13 +44,13 @@ Focus exclusively on files listed in the scan report — do not wander to other 
   /**
    * Override: credential agent only reviews flagged files, not the entire diff.
    */
-  async review(diff: string, context?: string): Promise<AgentResult> {
+  async review(diff: string, context?: string, langContext?: LanguageContext): Promise<AgentResult> {
     const start = process.hrtime();
 
     // If no pre-scan, run as normal on the diff
     if (!this.preScanReport || this.preScanReport.prioritizedFiles.length === 0) {
       this.logger.info(`CredentialAgent: no pre-scan data, reviewing full diff`);
-      return super.review(diff, context);
+      return super.review(diff, context, langContext);
     }
 
     try {
@@ -52,7 +58,7 @@ Focus exclusively on files listed in the scan report — do not wander to other 
       this.logger.info(`CredentialAgent: reviewing ${flaggedFiles.length} flagged file(s)`);
 
       // Build a focused review prompt from the pre-scan results
-      let focusedPrompt = this.systemPrompt + '\n\n---\n\n';
+      let focusedPrompt = this.buildSystemPrompt() + '\n\n---\n\n';
       focusedPrompt += `## Pre-Scan Report\n`;
       focusedPrompt += this.preScanReport.summary + '\n\n';
 

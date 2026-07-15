@@ -22,10 +22,10 @@ export interface PreScanReport {
 }
 
 const PATTERNS: ScanPattern[] = [
-  // ── Credential storage ──
+  // ═══ Credential storage — all languages ═══
   {
     name: 'plaintext-password-storage',
-    regex: /\b(password|passwd|pwd|secret|apiKey|api_key)\b/gi,
+    regex: /\b(password|passwd|pwd|secret|apiKey|api_key|API_KEY|PRIVATE_KEY)\b/gi,
     severity: 'high', agent: 'security', issue: 'Potential plaintext credential storage', weight: 8,
   },
   {
@@ -33,78 +33,157 @@ const PATTERNS: ScanPattern[] = [
     regex: /\bpin\b/gi,
     severity: 'high', agent: 'security', issue: 'PIN value may be stored as plaintext', weight: 7,
   },
+  // Kotlin/Android
   {
     name: 'datastore-pref-put',
     regex: /\.putString\s*\(|preferences\[\s*['"]\w*pass|\.saveString\s*\(/gi,
     severity: 'critical', agent: 'security', issue: 'Value written to DataStore/SharedPreferences — verify hashing', weight: 10,
   },
+  // C/C++ credential patterns
+  {
+    name: 'getenv-credential',
+    regex: /\bgetenv\s*\(\s*"[^"]*(?:PASS|SECRET|TOKEN|KEY)[^"]*"/gi,
+    severity: 'medium', agent: 'security', issue: 'Environment variable read for credential — verify no plaintext logging', weight: 6,
+  },
+  // Python credential patterns
+  {
+    name: 'os-environ-credential',
+    regex: /\bos\.environ\[?['"][^'"]*(?:PASS|SECRET|TOKEN|KEY)[^'"]*['"]\]?/gi,
+    severity: 'medium', agent: 'security', issue: 'os.environ access for credential — verify no logging', weight: 6,
+  },
+  {
+    name: 'django-settings-secret',
+    regex: /SECRET_KEY\s*=|DEBUG\s*=\s*True/gi,
+    severity: 'high', agent: 'security', issue: 'Django SECRET_KEY exposed or DEBUG=True in production config', weight: 9,
+  },
+  // Ruby/Rails credential patterns
+  {
+    name: 'rails-credentials-plaintext',
+    regex: /Rails\.application\.credentials|Rails\.application\.secrets|ENV\[['"]\w*KEY/gi,
+    severity: 'medium', agent: 'security', issue: 'Rails credential access — verify encrypted credentials are used', weight: 6,
+  },
+  // Go credential patterns
+  {
+    name: 'go-hardcoded-key',
+    regex: /(?:var|const)\s+\w*(?:key|secret|token|password)\w*\s*=\s*"[^"]{4,}"/gi,
+    severity: 'critical', agent: 'security', issue: 'Hardcoded key/secret/token in Go — use environment variables', weight: 10,
+  },
+  // Generic
   {
     name: 'room-credential-entity',
     regex: /@(Entity|ColumnInfo).*password|@(Entity|ColumnInfo).*token|@(Entity|ColumnInfo).*secret/gi,
     severity: 'critical', agent: 'security', issue: 'Credential stored in Room DB — verify encryption', weight: 10,
   },
 
-  // ── Logging leaks ──
+  // ═══ Logging leaks — multi-language ═══
   {
-    name: 'log-url-unredacted',
+    name: 'log-url-unredacted-android',
     regex: /Log\.[weid]\s*\(\s*\w+\s*,\s*[^)]*\burl\b[^)]*\)/gi,
-    severity: 'high', agent: 'security', issue: 'URL logged without redaction — may leak query credentials', weight: 9,
+    severity: 'high', agent: 'security', issue: 'Android Log with URL — may leak credentials', weight: 9,
+  },
+  {
+    name: 'log-url-unredacted-generic',
+    regex: /(?:log|logger|LOG|Logger)(?:\.\w+)?\s*\([^)]*\burl\b[^)]*\)/gi,
+    severity: 'high', agent: 'security', issue: 'Logger call with URL — may leak credentials in query/path', weight: 8,
   },
   {
     name: 'log-credential-leak',
-    regex: /Log\.[weid]\s*\([^)]*\b(password|token|secret|passphrase|pin)\b/gi,
-    severity: 'critical', agent: 'security', issue: 'Log statement references credential variable', weight: 10,
+    regex: /(?:log|logger|LOG|Logger|console|print|println|fmt\.Print|eprintln|error_log)\s*\([^)]*\b(password|token|secret|passphrase|pin|private_key)\b/gi,
+    severity: 'critical', agent: 'security', issue: 'Log/print statement references credential variable', weight: 10,
   },
   {
     name: 'log-unredacted-request',
-    regex: /Log\.[weid]\s*\([^)]*\b(request|response)\b(?!.*redact)/gi,
+    regex: /(?:log|logger|LOG)\s*\([^)]*\b(request|response)\b(?!.*redact)/gi,
     severity: 'medium', agent: 'security', issue: 'Request/response logged without visible redaction', weight: 6,
   },
-
-  // ── Crypto misuse ──
+  // C/C++ specific
   {
-    name: 'weak-cipher',
+    name: 'printf-format-string',
+    regex: /\bprintf\s*\(\s*\w+\s*\)(?!\s*,\s*)/gi,
+    severity: 'high', agent: 'security', issue: 'printf with variable format string — format string vulnerability', weight: 9,
+  },
+
+  // ═══ Crypto misuse — multi-language ═══
+  {
+    name: 'weak-cipher-java',
     regex: /\bCipher\.getInstance\s*\(\s*"(DES|RC4|Blowfish|AES\/ECB|RSA\/ECB)/i,
-    severity: 'critical', agent: 'security', issue: 'Weak/deprecated cipher algorithm in use', weight: 10,
+    severity: 'critical', agent: 'security', issue: 'Weak/deprecated Java cipher algorithm', weight: 10,
   },
   {
-    name: 'hardcoded-key',
-    regex: /\b(private\s+)?(val|var)\s+\w*(?:key|iv|salt|nonce)\w*\s*=\s*"(?!\s*")([^"]{4,})/gi,
+    name: 'weak-hash-python',
+    regex: /\bhashlib\.(?:md5|sha1)\s*\(/gi,
+    severity: 'high', agent: 'security', issue: 'Weak hash (md5/sha1) — use sha256 or bcrypt for passwords', weight: 9,
+  },
+  {
+    name: 'weak-hash-generic',
+    regex: /\b(?:MD5|SHA-?1)\b(?!.*(?:not|don'?'t|avoid))/gi,
+    severity: 'high', agent: 'security', issue: 'Weak hash algorithm referenced — use SHA-256+ or bcrypt/PBKDF2/Argon2', weight: 9,
+  },
+  {
+    name: 'hardcoded-key-any',
+    regex: /\b(?:const|static|val|var|let|final)\s+\w*(?:key|iv|salt|nonce|secret)\w*\s*[:=]\s*"(?!\s*")([^"]{4,})/gi,
     severity: 'critical', agent: 'security', issue: 'Hardcoded cryptographic key, IV, or salt', weight: 10,
   },
   {
-    name: 'weak-hash',
-    regex: /\bMessageDigest\.getInstance\s*\(\s*"(MD5|SHA-?1)\s*"\s*\)/gi,
-    severity: 'high', agent: 'security', issue: 'Weak hash for password/PIN — use bcrypt/PBKDF2/Argon2', weight: 9,
-  },
-  {
     name: 'base64-suspicious',
-    regex: /Base64\.(encode|decode)\s*\(/gi,
+    regex: /Base64\.(?:encode|decode)\s*\(|base64\.(?:b64encode|b64decode|encodebytes|decodebytes)\s*\(|btoa\s*\(|atob\s*\(/gi,
     severity: 'low', agent: 'security', issue: 'Base64 used — verify it follows encryption, not encoding-as-security', weight: 4,
   },
-
-  // ── Input/URL safety ──
   {
-    name: 'unvalidated-url',
-    regex: /\bnew\s+URL\s*\(|\.openConnection\s*\(|\.parse\s*\([^)]*url/gi,
-    severity: 'medium', agent: 'security', issue: 'URL from input — verify validation', weight: 5,
+    name: 'rand-insecure',
+    regex: /\b(?:rand\s*\(|Math\.random\s*\(|random\.randint\s*\()/gi,
+    severity: 'medium', agent: 'security', issue: 'Insecure random — use SecureRandom / secrets module / crypto.rand', weight: 7,
   },
+
+  // ═══ Injection / execution — multi-language ═══
   {
     name: 'runtime-exec',
-    regex: /\bRuntime\.getRuntime\(\)\.exec\s*\(|ProcessBuilder\s*\(/gi,
-    severity: 'critical', agent: 'security', issue: 'Shell execution — check for command injection', weight: 10,
+    regex: /\b(?:Runtime\.getRuntime\(\)\.exec\s*\(|ProcessBuilder\s*\(|system\s*\(|exec\s*\(|subprocess\.(?:call|run|Popen)\s*\(|os\.system\s*\(|os\.popen\s*\(|shell_exec\s*\(|exec\s*\(|`[^`]*\$)/gi,
+    severity: 'critical', agent: 'security', issue: 'Shell/command execution — check for injection', weight: 10,
+  },
+  {
+    name: 'sql-injection-risk',
+    regex: /\b(?:execute\s*\(\s*["'`].*\$\{|executeQuery\s*\(\s*["'`].*\+|\bcursor\.execute\s*\(\s*f["'])/gi,
+    severity: 'critical', agent: 'security', issue: 'Potential SQL injection — string concatenation in query', weight: 10,
+  },
+  {
+    name: 'unsafe-deserialization',
+    regex: /\b(?:pickle\.(?:loads|load)\s*\(|yaml\.load\s*\(|unserialize\s*\(|json\.parse\s*\(.*untrusted|eval\s*\(\s*\w)/gi,
+    severity: 'high', agent: 'security', issue: 'Unsafe deserialization — verify input is trusted', weight: 9,
+  },
+  {
+    name: 'xss-risk',
+    regex: /\b(?:innerHTML\s*=|dangerouslySetInnerHTML|v-html|Document\s*\(\s*\)\.write|escapeHTML|mark_safe|safe\s*\(\s*)/gi,
+    severity: 'high', agent: 'security', issue: 'Potential XSS vector — unescaped user input in HTML', weight: 8,
   },
 
-  // ── Performance ──
+  // ═══ Memory safety — C/C++ ═══
+  {
+    name: 'unsafe-memory-c',
+    regex: /\b(?:strcpy\s*\(|strcat\s*\(|sprintf\s*\(|gets\s*\(|scanf\s*\(\s*"%s)/gi,
+    severity: 'critical', agent: 'security', issue: 'Unsafe C function — use strncpy/strncat/snprintf/fgets instead', weight: 10,
+  },
+  {
+    name: 'malloc-no-check',
+    regex: /\bmalloc\s*\(\s*(?!.*NULL|.*nullptr)(?![\s\S]{0,30}?if\s*\()/gi,
+    severity: 'high', agent: 'security', issue: 'malloc without visible NULL check — risk of null pointer dereference', weight: 8,
+  },
+  {
+    name: 'unsafe-rust-block',
+    regex: /\bunsafe\s*\{/gi,
+    severity: 'medium', agent: 'security', issue: 'Unsafe Rust block — verify safety invariants are documented', weight: 7,
+  },
+
+  // ═══ Performance ═══
   {
     name: 'blocking-main-thread',
-    regex: /(?:Thread\.sleep|\.readBytes|\.readText)\s*\(/gi,
-    severity: 'medium', agent: 'performance', issue: 'Potential blocking I/O on main thread', weight: 5,
+    regex: /(?:Thread\.sleep|\.readBytes|\.readText|time\.sleep|\.join\s*\(\s*\d)/gi,
+    severity: 'medium', agent: 'performance', issue: 'Potential blocking operation — consider async alternative', weight: 5,
   },
   {
     name: 'missing-cancel-check',
-    regex: /while\s*\(true\)\s*(?![\s\S]{0,80}?(?:ensureActive|isActive|yield))/gi,
-    severity: 'medium', agent: 'performance', issue: 'Loop without cancellation check — may block shutdown', weight: 5,
+    regex: /while\s*\(true\)\s*(?![\s\S]{0,80}?(?:ensureActive|isActive|yield|cancelled|ctx\.Done))/gi,
+    severity: 'medium', agent: 'performance', issue: 'Loop without cancellation/timeout check', weight: 5,
   },
 ];
 

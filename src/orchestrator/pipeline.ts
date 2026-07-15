@@ -5,6 +5,7 @@ import { Logger } from '../utils/logger';
 import { MetricsCollector } from '../utils/metrics';
 import { elapsed } from '../utils/helpers';
 import { runPreScan, PreScanReport } from '../scanner/preScan';
+import { analyzeLanguageContext, LanguageContext } from '../scanner/languageDetector';
 
 export class Orchestrator {
   private agents: BaseReviewerAgent[];
@@ -33,7 +34,16 @@ export class Orchestrator {
 
     // ── PHASE 0: Pre-scan — security-weighted file prioritization ──
     let preScanReport: PreScanReport | null = null;
+    let langContext: LanguageContext | undefined;
+
     if (fileContext && fileContext.size > 0) {
+      // Detect the programming language from changed files
+      langContext = analyzeLanguageContext([...fileContext.keys()]);
+      this.logger.info(`Language detected: ${langContext.language}`, {
+        extensions: langContext.extensions,
+        asyncModel: langContext.features.asyncModel,
+      });
+
       preScanReport = runPreScan(fileContext);
       this.logger.info('Pre-scan complete', {
         flaggedFiles: preScanReport.prioritizedFiles.length,
@@ -52,7 +62,7 @@ export class Orchestrator {
     const contextStr = fileContext ? this.formatContext(fileContext) : undefined;
 
     const results = await Promise.all(
-      this.agents.map((agent) => this.runAgentWithTimeout(agent, diff, contextStr))
+      this.agents.map((agent) => this.runAgentWithTimeout(agent, diff, contextStr, langContext))
     );
 
     for (const result of results) {
@@ -89,6 +99,7 @@ export class Orchestrator {
     agent: BaseReviewerAgent,
     diff: string,
     context?: string,
+    langContext?: LanguageContext,
     timeoutMs: number = 20000
   ): Promise<AgentResult> {
     return new Promise<AgentResult>((resolve) => {
@@ -109,7 +120,7 @@ export class Orchestrator {
       }, timeoutMs);
 
       agent
-        .review(diff, context)
+        .review(diff, context, langContext)
         .then((result) => {
           clearTimeout(timeout);
           resolve(result);

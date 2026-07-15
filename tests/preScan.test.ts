@@ -32,7 +32,7 @@ describe('PreScan', () => {
     const report = runPreScan(files);
 
     const match = report.prioritizedFiles[0]?.matches.find(
-      (m) => m.pattern.name === 'log-url-unredacted'
+      (m) => m.pattern.name === 'log-url-unredacted-android'
     );
     expect(match).toBeDefined();
   });

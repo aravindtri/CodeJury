@@ -2,10 +2,10 @@ import { spawn } from 'child_process';
 import { FindingSchema, AgentName, AgentStatus, AgentResult, AgentDefinition, Finding } from '../types';
 import { AppConfig } from '../types';
 import { Logger } from '../utils/logger';
+import { LanguageContext, languageNote } from '../scanner/languageDetector';
 
 export abstract class BaseReviewerAgent implements AgentDefinition {
   abstract name: AgentName;
-  abstract systemPrompt: string;
 
   protected logger: Logger;
   protected config: AppConfig;
@@ -15,16 +15,24 @@ export abstract class BaseReviewerAgent implements AgentDefinition {
     this.logger = logger;
   }
 
+  /** Override to provide agent-specific system prompt. Receives language context for adaptation. */
+  abstract buildSystemPrompt(lang?: LanguageContext): string;
+
   get command(): string {
     return this.config.agents.copilotCliPath;
   }
 
-  async review(diff: string, context?: string): Promise<AgentResult> {
+  /** Generate language adaptation guidance. */
+  protected languageAdaptation(lang: LanguageContext): string {
+    return `## Language Context\n\n${languageNote(lang)}\n\n---\n\n`;
+  }
+
+  async review(diff: string, context?: string, langContext?: LanguageContext): Promise<AgentResult> {
     const start = process.hrtime();
     this.logger.info(`Agent [${this.name}] starting review`);
 
     try {
-      const prompt = this.buildPrompt(diff, context);
+      const prompt = this.buildPrompt(diff, context, langContext);
       const output = await this.spawnSubprocess(prompt);
 
       let findings: Finding[];
@@ -75,8 +83,8 @@ export abstract class BaseReviewerAgent implements AgentDefinition {
     }
   }
 
-  private buildPrompt(diff: string, context?: string): string {
-    let prompt = this.systemPrompt;
+  buildPrompt(diff: string, context?: string, langContext?: LanguageContext): string {
+    let prompt = this.buildSystemPrompt(langContext);
     prompt += `\n\n---\n\n## Diff to Review\n\n`;
     if (context) {
       prompt += `### Surrounding Context\n\`\`\`\n${context}\n\`\`\`\n\n`;

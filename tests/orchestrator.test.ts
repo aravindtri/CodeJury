@@ -28,7 +28,7 @@ function mockMetrics() {
 
 class MockAgent extends BaseReviewerAgent {
   name: AgentName;
-  systemPrompt: string;
+  private mockPrompt: string;
   private response: AgentResult;
 
   constructor(name: AgentName, response: AgentResult) {
@@ -41,11 +41,15 @@ class MockAgent extends BaseReviewerAgent {
     };
     super(config, mockLogger());
     this.name = name;
-    this.systemPrompt = 'test';
+    this.mockPrompt = 'test';
     this.response = response;
   }
 
-  async review(_diff: string, _context?: string): Promise<AgentResult> {
+  buildSystemPrompt(_lang?: any): string {
+    return this.mockPrompt;
+  }
+
+  async review(_diff: string, _context?: string, _lang?: any): Promise<AgentResult> {
     return this.response;
   }
 }
