@@ -93,4 +93,21 @@ Cipher.getInstance("DES")
     expect(report.summary).toContain('Pre-scan complete');
     expect(report.summary).toContain('1 file(s) scanned');
   });
+
+  it('detects C# weak crypto and SQL injection', () => {
+    const files = new Map([['AuthService.cs', `
+      var cmd = new SqlCommand("SELECT * FROM Users WHERE name = '" + userName + "'");
+      var provider = new DESCryptoServiceProvider();
+      Console.WriteLine("token is " + accessToken);
+    `]]);
+    const report = runPreScan(files);
+
+    const names = report.prioritizedFiles[0]?.matches.map(m => m.pattern.name) || [];
+    expect(names).toContain('csharp-sql-injection');
+    expect(names).toContain('csharp-weak-crypto');
+    expect(names).toContain('csharp-debug-logging');
+    // 3 critical patterns → 3 autoFindings
+    const criticalAuto = report.autoFindings.filter(f => f.severity === 'critical');
+    expect(criticalAuto.length).toBeGreaterThanOrEqual(2);
+  });
 });

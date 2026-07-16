@@ -174,6 +174,58 @@ const PATTERNS: ScanPattern[] = [
     severity: 'medium', agent: 'security', issue: 'Unsafe Rust block — verify safety invariants are documented', weight: 7,
   },
 
+  // ═══ C# / .NET specific ═══
+  {
+    name: 'csharp-weak-crypto',
+    regex: /\b(?:DESCryptoServiceProvider|RC2CryptoServiceProvider|TripleDESCryptoServiceProvider|MD5CryptoServiceProvider|SHA1CryptoServiceProvider)\b/gi,
+    severity: 'critical', agent: 'security', issue: 'Weak/deprecated .NET crypto provider — use Aes.Create/SHA256', weight: 10,
+  },
+  {
+    name: 'csharp-plaintext-config',
+    regex: /\bConfigurationManager\.AppSettings\[['"]\w*(?:password|secret|token|key)['"]]/gi,
+    severity: 'high', agent: 'security', issue: 'Credential in app.config AppSettings — use User Secrets / Azure Key Vault / DPAPI', weight: 9,
+  },
+  {
+    name: 'csharp-sql-injection',
+    regex: /\bnew\s+SqlCommand\s*\(\s*["']\s*SELECT.*\+.*\b|\bcmd\.CommandText\s*\+=/gi,
+    severity: 'critical', agent: 'security', issue: 'SQL injection via concatenation — use SqlParameter / Dapper / EF Core', weight: 10,
+  },
+  {
+    name: 'csharp-process-injection',
+    regex: /\bProcess\.Start\s*\(\s*[^)]*\w*(?:input|user|arg|url|path)\w*/gi,
+    severity: 'high', agent: 'security', issue: 'Process.Start with untrusted input — validate/sanitize arguments', weight: 9,
+  },
+  {
+    name: 'csharp-securestring-misuse',
+    regex: /\bnew\s+NetworkCredential\s*\(\s*[^)]*\.ToString\(\)\s*\)/gi,
+    severity: 'high', agent: 'security', issue: 'SecureString converted to String defeats the purpose — pass SecureString directly', weight: 8,
+  },
+  {
+    name: 'csharp-path-traversal',
+    regex: /\bPath\.Combine\s*\(\s*[^)]*\w*(?:input|user|filename|upload)/gi,
+    severity: 'high', agent: 'security', issue: 'Path.Combine with user input — verify Path.GetFullPath + base-dir check', weight: 8,
+  },
+  {
+    name: 'csharp-debug-logging',
+    regex: /\bConsole\.WriteLine\s*\([^)]*\b(?:password|token|secret|key|credential)\b/gi,
+    severity: 'critical', agent: 'security', issue: 'Console.WriteLine with credential — use ILogger with redaction', weight: 10,
+  },
+  {
+    name: 'csharp-xml-external-entity',
+    regex: /\bnew\s+XmlDocument\s*\(\s*\)\s*\.Load\s*\(|XmlReader\.Create\s*\([^)]*(?!.*DtdProcessing\.Prohibit)/gi,
+    severity: 'high', agent: 'security', issue: 'XML parser without DTD prohibition — XXE vulnerability', weight: 9,
+  },
+  {
+    name: 'csharp-httpclient-leak',
+    regex: /\bnew\s+HttpClient\s*\(\s*\)/gi,
+    severity: 'medium', agent: 'performance', issue: 'HttpClient instantiated per-request — use IHttpClientFactory for socket exhaustion prevention', weight: 7,
+  },
+  {
+    name: 'csharp-async-void',
+    regex: /\basync\s+void\s+\w+\s*\(/gi,
+    severity: 'medium', agent: 'performance', issue: 'async void method — exceptions cannot be caught, use async Task instead', weight: 6,
+  },
+
   // ═══ Performance ═══
   {
     name: 'blocking-main-thread',
